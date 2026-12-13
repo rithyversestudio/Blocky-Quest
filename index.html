@@ -32,6 +32,9 @@
     const msg = document.getElementById('msg'), play = document.getElementById('play');
     const say = (t, cls) => { msg.className = cls || ''; msg.innerHTML = '<i class="dot"></i>' + t; };
     const user = location.hostname.split('.')[0], repo = location.pathname.split('/').filter(Boolean)[0] || (user + '.github.io');
+    // Creator bookmark: <this page>#creator=KEY. The part after # never leaves the browser (GitHub doesn't see it);
+    // it's handed to the game server's /creator link, so the Creator is remembered on whatever the current address is.
+    const ck = (/[#&]creator=([0-9a-f]+)/i.exec(location.hash) || [])[1] || '';
     async function serverInfo() {
       try {   // the GitHub API is always up to date
         const r = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/server.json`, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' });
@@ -45,8 +48,8 @@
         const info = await serverInfo(), url = String(info.url || '');
         if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url)) throw new Error('bad address');
         const st = await (await fetch(url + '/status', { cache: 'no-store' })).json();
-        play.href = url + '/'; play.hidden = false;
-        say(`Server online · ${st.online}/${st.max} players`, 'on');
+        play.href = ck ? url + '/creator?key=' + ck.toLowerCase() : url + '/'; play.hidden = false;
+        say(`Server online · ${st.online}/${st.max} players` + (ck ? ' · Creator' : ''), 'on');
         if (st.online < st.max) setTimeout(() => location.href = play.href, 1200);
         else say(`The lobby is full (${st.online}/${st.max}). Try again soon.`, 'off');
       } catch (e) {
